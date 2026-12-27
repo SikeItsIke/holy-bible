@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Holy Bible</title>
+<meta name="claude:search" content="A complete Bible reader app with all 66 books plus 125 classic hymns, in six free translations: King James, World English Bible, American Standard, Basic English, Young's Literal and Darby. Pick a book and chapter, read verse by verse, look up any verse like John 3:16 or search by words, and highlight verses with one tap, and tap the page for a full-screen reading view. A clean red-letter style reading app like a pocket Bible or scripture reader.">
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121011);--ink:light-dark(#1c1718,#ece6e3);--mute:light-dark(#6f6466,#a1979a);--line:light-dark(#ece4e2,#2c2527);--red:light-dark(#8e1b2a,#e2737f);--soft:light-dark(#f7efee,#211a1c);--hl:light-dark(#ffd83d,#7a5c00);--hlb:light-dark(#e0a800,#ffcc33);--hg:light-dark(#a6e89a,#2f6b2a);--hgb:light-dark(#4caf50,#7fdc72);--hb:light-dark(#a8d5ff,#1f4f80);--hbb:light-dark(#3d8fe0,#7dbcff);--hp:light-dark(#ffb8d4,#7a2a4c);--hpb:light-dark(#e0558f,#ff8fbd);--ho:light-dark(#ffc98a,#7a4710);--hob:light-dark(#f08c1e,#ffb25c);--fs:20px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;border-radius:10px}
+*{-webkit-tap-highlight-color:transparent}*:focus,*:focus-visible{outline:none!important}
+button{transition:transform .16s cubic-bezier(.3,1.6,.5,1),background-color .2s,color .2s,box-shadow .2s;will-change:transform}
+button:active{transform:scale(.92)}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+:root{--spring:cubic-bezier(.2,.9,.3,1.25);--ease:cubic-bezier(.2,.9,.3,1)}
+/* each screen enters its own way */
+#pick:not([hidden]){animation:fromTop .34s var(--ease)}
+#search:not([hidden]){animation:up .3s var(--ease)}
+#text:not([hidden]){animation:up .32s var(--ease)}
+#marks:not([hidden]),#hymns:not([hidden]),#hymn:not([hidden]){animation:fromRight .32s var(--ease)}
+#ver:not([hidden]){animation:zoomIn .3s var(--spring)}
+@keyframes fromTop{from{transform:translateY(-40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fromRight{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes zoomIn{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.stg{animation:up .34s var(--ease) both;animation-delay:var(--d,0ms)}
+.chs>.stg,.books>.stg{animation-name:popIn}
+@keyframes popIn{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+/* bottom bar */
+#act:not(.mini){animation:pop .34s var(--spring)}
+#peek:not([hidden]){animation:peekIn .5s var(--spring)}
+@keyframes peekIn{0%{transform:translateY(30px) scale(.5);opacity:0}60%{transform:translateY(-6px)}100%{transform:none;opacity:1}}
+#peek svg{animation:nudge 2.4s ease-in-out 1s infinite}
+@keyframes nudge{0%,80%,100%{transform:none}88%{transform:translateY(-4px)}}
+#aHl.on{animation:pulseRing 1.6s ease-out infinite}
+@keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(138,138,138,.6)}100%{box-shadow:0 0 0 12px rgba(138,138,138,0)}}
+#aX.tap{animation:spinOut .3s ease-in}
+@keyframes spinOut{to{transform:rotate(90deg) scale(.6)}}
+/* header buttons, each with its own move */
+#refBtn svg{transition:transform .3s var(--spring)}#refBtn.open svg{transform:rotate(180deg)}
+#verBtn.tap{animation:flip .5s var(--ease)}@keyframes flip{to{transform:rotateY(360deg)}}
+#hymnBtn.tap svg{animation:note .6s var(--spring)}@keyframes note{30%{transform:translateY(-5px) rotate(-12deg)}60%{transform:translateY(0) rotate(8deg)}100%{transform:none}}
+#marksBtn.tap svg{animation:drop .45s var(--spring)}@keyframes drop{0%{transform:translateY(-6px) scale(.8)}60%{transform:translateY(2px) scale(1.15)}100%{transform:none}}
+#textBtn svg{transition:transform .6s var(--ease)}#textBtn.tap svg{transform:rotate(180deg)}
+/* search */
+#qq{transition:box-shadow .25s,transform .25s var(--spring)}#qq:focus{transform:scale(1.015);box-shadow:0 6px 22px rgba(0,0,0,.25)}
+#sug:not([hidden]){animation:dropDown .24s var(--ease);transform-origin:top}
+@keyframes dropDown{from{transform:translateY(-8px) scaleY(.96);opacity:0}to{transform:none;opacity:1}}
+/* reading page */
+#verses.in-next{animation:inNext .34s var(--ease)}#verses.in-prev{animation:inPrev .34s var(--ease)}#verses.in-jump{animation:up .34s var(--ease)}
+@keyframes inNext{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes inPrev{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
+#chTitle,#bookName{transition:opacity .2s}
+.v.hl-in{background:linear-gradient(var(--hl),var(--hl)) no-repeat 0 0/100% 100%;animation:sweep .42s var(--ease)}
+@keyframes sweep{from{background-size:0 100%}}
+.v.hl-out{animation:unhl .35s ease-out}@keyframes unhl{from{background-color:var(--hl)}}
+#prev.tap{animation:nudgeL .3s ease}#next.tap{animation:nudgeR .3s ease}
+@keyframes nudgeL{50%{transform:translateX(-6px)}}@keyframes nudgeR{50%{transform:translateX(6px)}}
+body.hiding header,body.hiding #qbar,body.hiding #act,body.hiding #peek{animation:barsUp .22s ease-in forwards}
+body.showing header,body.showing #qbar{animation:barsDown .3s var(--ease)}
+@keyframes barsUp{to{transform:translateY(-120%);opacity:0}}@keyframes barsDown{from{transform:translateY(-100%);opacity:0}}
+/* settings and small controls */
+.tog.tap{animation:squish .3s var(--spring)}@keyframes squish{40%{transform:scaleX(1.12) scaleY(.9)}}
+.seg button.on{animation:pop .3s var(--spring)}
+.sbtn[data-sure]{animation:shake .4s ease}@keyframes shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+#updBtn:disabled::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.vers.on{animation:pop .35s var(--spring)}
+.tabs button.on{animation:pop .3s var(--spring)}
+.votd{animation:glow 3s ease-in-out infinite alternate}@keyframes glow{to{box-shadow:0 8px 30px rgba(142,27,42,.45)}}
+#toast:not([hidden]){animation:toastIn .35s var(--spring)}@keyframes toastIn{from{transform:translate(-50%,-14px) scale(.9);opacity:0}}
+.hnav button.tap:first-child{animation:nudgeL .3s ease}.hnav button.tap:last-child{animation:nudgeR .3s ease}
+#hymnBody .st{animation:up .4s var(--ease) both}
+.serif{font-family:"Crimson Pro",Georgia,serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+:root{--barBg:url(wood.jpg) 0 0/1200px 240px repeat-x #6e4528;--barInk:#fff8ee;--barShade:0 1px 2px rgba(0,0,0,.45)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--barBg:#efe4cf;--barInk:#3b2a1d;--barShade:none}}
+:root[data-theme=dark]{--barBg:#efe4cf;--barInk:#3b2a1d;--barShade:none}
+header{position:sticky;top:0;z-index:7;height:56px;background:var(--barBg);color:var(--barInk);text-shadow:var(--barShade);display:flex;align-items:center;gap:4px;padding:6px 10px}
+header .ref{flex:1;text-align:start;font:600 22px "Crimson Pro",Georgia,serif;padding:0 10px;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
+header .ref span{overflow:hidden;text-overflow:ellipsis}
+header button{color:var(--barInk);min-width:44px}
+header button:hover{background:color-mix(in srgb,var(--barInk) 14%,transparent)}
+#topbar{position:fixed;top:0;left:0;height:3px;width:0;background:#ffd83d;z-index:20;transition:width .2s}
+header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
+</style>
+<header>
+<button class="ref" id="refBtn" aria-label="Choose book and chapter"><span id="refTxt">Holy Bible</span><svg viewBox="0 0 24 24" style="width:16px;margin:0"><path d="M6 9l6 6 6-6"/></svg></button>
+<button id="verBtn" aria-label="Bible version" style="font-weight:600;font-size:14px;border:1px solid color-mix(in srgb,currentColor 55%,transparent);padding:0 10px">KJV</button>
+<button id="hymnBtn" aria-label="Hymns"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
+<button id="marksBtn" aria-label="Bookmarks"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+<button id="textBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+<style>
+#qbar{position:sticky;top:56px;z-index:6;background:var(--barBg);background-position:0 -56px;padding:2px 12px 12px}
+#qwrap{position:relative;max-width:720px;margin:0 auto}
+#qq{width:100%;font:16px Inter,sans-serif;min-height:46px;padding:0 44px 0 44px;border:0;border-radius:999px;background:var(--bg);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.15)}
+#qwrap>svg{position:absolute;left:15px;top:13px;width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round}
+#qclr{position:absolute;right:4px;top:1px;min-width:44px;color:var(--mute);border-radius:999px}
+#sug{position:absolute;left:0;right:0;top:54px;background:var(--bg);border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.28);max-height:65vh;overflow-y:auto;padding:6px}
+#sug button{display:block;width:100%;text-align:start;padding:10px 14px;border-radius:14px}
+#sug button:hover,#sug button.hi{background:var(--soft)}
+#sug b{display:block;color:var(--red);font:600 14px Inter,sans-serif}
+#sug span{font:17px/1.4 "Crimson Pro",Georgia,serif}
+#sug mark{background:var(--hl);color:inherit}
+#sug .h{font:600 12px Inter,sans-serif;color:var(--mute);padding:8px 14px 2px}
+#sug .all{color:var(--red);font-weight:600;text-align:center}
+</style>
+<div id="qbar"><div id="qwrap"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="qq" type="search" placeholder="Search a verse (John 3:16) or words" autocomplete="off" enterkeyhint="search" aria-label="Search the Bible"><button id="qclr" aria-label="Clear" hidden>✕</button><div id="sug" hidden></div></div></div>
+
+<style>
+main{max-width:720px;margin:0 auto;padding:28px 20px 40px}
+.book{font:600 15px Inter,sans-serif;color:var(--red);margin:0}
+h1{font:700 clamp(40px,10vw,56px)/1.05 "Crimson Pro",Georgia,serif;margin:2px 0 22px}
+#verses{font-family:"Crimson Pro",Georgia,serif;font-size:var(--fs);line-height:1.6}
+.v{display:block;position:relative;cursor:pointer;border-radius:8px;padding:6px 10px 6px 2.1em;margin:0 0 .45em;border-left:4px solid transparent;transition:background .2s}
+.v sup{position:absolute;left:.5em;top:.75em;font:600 .6em Inter,sans-serif;color:var(--red)}
+.v[data-h]{background:var(--hl);border-left-color:var(--hlb)}
+body.hlmode .v{cursor:cell}
+.v{-webkit-user-select:none;user-select:none}
+body.full header,body.full #qbar,body.full #act,body.full #peek{display:none!important}
+body.full main{padding-top:max(24px,env(safe-area-inset-top))}
+.v.flash{background:var(--soft);box-shadow:0 0 0 4px var(--soft)}
+.v.bm sup::after{content:"";display:inline-block;width:6px;height:9px;margin-left:2px;background:var(--red);clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
+.nav{display:flex;gap:10px;margin-top:36px}
+.nav button{flex:1;border:1px solid var(--line);padding:10px 14px;font-weight:600;color:var(--red)}
+.nav button:hover{background:var(--soft)}
+.nav button:disabled{opacity:.3;cursor:default}
+#load{padding:60px 0;color:var(--mute)}
+#bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:10px}
+#bar i{display:block;height:100%;width:0;background:var(--red)}
+.src{font-size:13px;color:var(--mute);margin-top:28px;text-align:center}
+</style>
+<main id="main">
+<div id="load">Opening the Bible… <span id="pct"></span><div id="bar"><i id="barI"></i></div></div>
+<p class="book" id="bookName"></p>
+<h1 id="chTitle"></h1>
+<div id="verses"></div>
+<div class="nav" id="nav" hidden><button id="prev">‹ Previous</button><button id="next">Next ›</button></div>
+<p class="src" id="src">King James Version (public domain)</p>
+</main>
+
+<style>
+#act{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;background:var(--ink);color:var(--bg);border-radius:18px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;padding:5px;box-shadow:0 8px 30px rgba(0,0,0,.25);width:max-content;max-width:calc(100% - 20px);transition:transform .25s,opacity .25s}
+#act button{padding:0 12px;font-size:15px;font-weight:600;white-space:nowrap}
+#act button:hover{background:rgba(127,127,127,.25)}
+#act button:disabled{opacity:.35;cursor:default}
+#aHl{min-width:110px}#aHl.on{background:#8a8a8a;color:#fff}
+#act.mini{opacity:0;transform:translateX(-50%) scale(.3);pointer-events:none}
+#peek{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:8;width:48px;height:48px;border-radius:50%;background:rgba(40,30,32,.35);color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;transition:opacity .25s}
+#peek[hidden]{display:none}
+#peek svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+main{padding-bottom:120px}
+#toast{position:fixed;left:50%;top:132px;transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px}
+</style>
+<i id="topbar"></i>
+<div id="act" class="mini"><button id="aHl" aria-pressed="false">Highlight</button><button id="aX" aria-label="Shrink toolbar">✕</button></div>
+<button id="peek" aria-label="Show toolbar"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+<div id="toast" hidden></div>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto}
+.sheet .top{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:8px 12px;z-index:1}
+.sheet .top h2{flex:1;margin:0;font:700 26px "Crimson Pro",Georgia,serif;padding-left:6px}
+.sheet .top button{font-weight:600;color:var(--red);padding:0 12px}
+.inner{max-width:720px;margin:0 auto;padding:16px 16px 40px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{flex:1;border:1px solid var(--line);font-weight:600}
+.tabs button.on{background:var(--red);border-color:var(--red);color:#fff}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.books button{text-align:start;padding:8px 12px;background:var(--soft);font:600 18px "Crimson Pro",Georgia,serif}
+.books button small{display:block;font:400 12px Inter,sans-serif;color:var(--mute)}
+.books button.cur{outline:2px solid var(--red)}
+.chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.chs button{background:var(--soft);font-weight:600}
+.chs button.cur{background:var(--red);color:#fff}
+.back{color:var(--red);font-weight:600;padding:0 4px;margin-bottom:8px}
+.sbox{display:flex;gap:8px;padding:12px 16px;max-width:720px;margin:0 auto}
+.sbox input{flex:1;font:16px Inter,sans-serif;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);min-height:44px}
+.sbox select{font:15px Inter,sans-serif;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);padding:0 8px}
+.res{display:block;width:100%;text-align:start;padding:12px 4px;border-bottom:1px solid var(--line);border-radius:0}
+.res b{display:block;color:var(--red);font:600 14px Inter,sans-serif}
+.res span{font:18px/1.45 "Crimson Pro",Georgia,serif}
+.res mark{background:var(--hl);color:inherit}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin-bottom:4px}
+.chips button{flex:none;white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:0 14px;font-size:14px;font-weight:600}
+.chips button.on{background:var(--red);border-color:var(--red);color:#fff}
+.chips small{opacity:.7;margin-left:4px}
+.count{color:var(--mute);font-size:14px;margin:4px 0 6px}
+.empty{color:var(--mute);padding:20px 0}
+.row{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.row .res{border:0;flex:1}
+.sw{display:flex;gap:4px;flex-wrap:wrap;width:62px}
+.sw button{width:26px;min-height:26px;height:26px;padding:0;border-radius:50%;border:2px solid transparent}
+.sw button.on{border-color:var(--ink)}
+.row .del{color:var(--mute);padding:0 12px}
+.vers{display:block;width:100%;text-align:start;padding:14px 16px;margin-bottom:8px;background:var(--soft);border:2px solid transparent}
+.vers.on{border-color:var(--red)}
+.vers b{font:700 21px "Crimson Pro",Georgia,serif}
+.vers small{display:block;color:var(--mute);font-size:14px}
+.vers i{display:block;font:italic 17px/1.4 "Crimson Pro",Georgia,serif;margin-top:6px}
+.votd{background:var(--red);color:#fff;border-radius:14px;padding:18px 20px;margin-bottom:18px;text-align:start;width:100%}
+.votd small{font:600 13px Inter,sans-serif;opacity:.85}
+.votd p{font:400 21px/1.4 "Crimson Pro",Georgia,serif;margin:6px 0 4px}
+.votd b{font:600 15px Inter,sans-serif}
+.sizes{display:flex;align-items:center;gap:12px;margin:10px 0 24px}
+.sizes button{border:1px solid var(--line);width:56px;font-weight:600}
+.sizes span{flex:1;text-align:center;font-family:"Crimson Pro",Georgia,serif}
+.lbl{font-weight:600;margin:0}
+</style>
+
+<div class="sheet" id="pick" hidden>
+<div class="top"><h2 id="pickH">Books</h2><button id="pickX">Close</button></div>
+<div class="inner" id="pickBody"></div>
+</div>
+
+<div class="sheet" id="search" hidden>
+<div class="top"><h2>Search</h2><button id="searchX">Close</button></div>
+<form class="sbox" id="sForm"><input id="q" type="search" placeholder="Search words, e.g. love one another" autocomplete="off"><select id="sScope" aria-label="Search in"><option value="all">All</option><option value="ot">Old Testament</option><option value="nt">New Testament</option></select></form>
+<div class="inner" id="sRes" style="padding-top:0"></div>
+</div>
+
+<style>
+.hrow{display:flex;gap:14px;align-items:baseline;width:100%;text-align:start;padding:12px 4px;border-bottom:1px solid var(--line);border-radius:0}
+.hrow i{font:600 13px Inter,sans-serif;color:var(--mute);font-style:normal;min-width:2.2em;text-align:end}
+.hrow b{display:block;font:600 19px/1.25 "Crimson Pro",Georgia,serif}
+.hrow small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+#hymnBody h1{font-size:clamp(32px,8vw,44px);margin:6px 0 6px}
+#hymnBody .by{color:var(--mute);font-size:14px;margin:0 0 22px}
+#hymnBody .st{font-family:"Crimson Pro",Georgia,serif;font-size:var(--fs);line-height:1.55;margin:0 0 1.1em;padding-left:2.1em;position:relative}
+#hymnBody .st sup{position:absolute;left:.4em;top:.55em;font:600 .6em Inter,sans-serif;color:var(--red)}
+.hnav{display:flex;gap:10px;margin-top:26px}.hnav button{flex:1;border:1px solid var(--line);padding:10px 14px;font-weight:600;color:var(--red)}
+</style>
+<div class="sheet" id="hymns" hidden>
+<div class="top"><h2>Hymns</h2><button id="hymnsX">Close</button></div>
+<form class="sbox" id="hForm"><input id="hq" type="search" placeholder="Search hymns by title, words or writer" autocomplete="off"></form>
+<div class="inner" id="hList" style="padding-top:0"></div>
+</div>
+<div class="sheet" id="hymn" hidden>
+<div class="top"><button id="hymnBack" style="padding:0 6px">‹ Hymns</button><h2></h2><button id="hymnX">Close</button></div>
+<div class="inner" id="hymnBody"></div>
+</div>
+
+<div class="sheet" id="marks" hidden>
+<div class="top"><h2>Saved</h2><button id="marksX">Close</button></div>
+<div class="inner" id="mBody"></div>
+</div>
+
+<div class="sheet" id="ver" hidden>
+<div class="top"><h2>Bible version</h2><button id="verX">Close</button></div>
+<div class="inner" id="verBody"></div>
+</div>
+
+<style>
+.set{background:var(--soft);border-radius:16px;padding:6px 16px;margin:0 0 14px}
+.set h3{font:600 13px Inter,sans-serif;color:var(--mute);margin:10px 0 2px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-top:1px solid var(--line)}
+.srow:first-of-type{border-top:0}
+.srow>span{font-weight:600}.srow small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:3px}
+.seg button{min-height:38px;padding:0 12px;font-size:14px;font-weight:600;border-radius:9px;color:var(--mute)}
+.seg button.on{background:var(--red);color:#fff}
+.tog{width:52px;min-height:30px;height:30px;border-radius:99px;background:var(--line);position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .22s cubic-bezier(.3,1.5,.5,1)}
+.tog.on{background:var(--red)}.tog.on::after{left:25px}
+.sbtn{min-height:40px;padding:0 16px;white-space:nowrap;border-radius:12px;background:var(--red);color:#fff;font-weight:600;font-size:14px}
+.sbtn.ghost{background:var(--bg);color:var(--red)}
+#updMsg{color:var(--mute);font-size:14px;margin:0 0 12px;min-height:20px}
+</style>
+<div class="sheet" id="text" hidden>
+<div class="top"><h2>Settings</h2><button id="textX">Close</button></div>
+<div class="inner">
+<div class="set"><h3>Reading</h3>
+<div class="srow"><span>Text size</span><div class="seg"><button id="smaller" aria-label="Smaller">A−</button><button id="sizeV" disabled style="color:var(--ink)">20</button><button id="bigger" aria-label="Bigger">A+</button></div></div>
+<div class="srow"><span>Theme</span><div class="seg" id="themeSeg"><button data-th="auto">Auto</button><button data-th="light">Light</button><button data-th="dark">Dark</button></div></div>
+<div class="srow"><span>Tap page for full screen<small>Tap again to bring the bars back</small></span><button class="tog" id="fullTog" aria-label="Tap page for full screen"></button></div>
+</div>
+<p class="serif" style="font-size:var(--fs);line-height:1.6;margin:0 4px 18px"><sup style="color:var(--red);font:600 .55em Inter">1</sup> In the beginning was the Word, and the Word was with God, and the Word was God.</p>
+<div class="set"><h3>Highlights and bookmarks</h3>
+<div class="srow"><span>Highlights<small id="hlCount"></small></span><button class="sbtn ghost" id="clrHl">Clear all</button></div>
+<div class="srow"><span>Bookmarks<small id="bmCount"></small></span><button class="sbtn ghost" id="clrBm">Clear all</button></div>
+</div>
+<div class="set"><h3>Updates</h3>
+<div class="srow"><span>Version<small id="verTxt"></small></span><button class="sbtn" id="updBtn">Check for updates</button></div>
+<div class="srow"><span>Check when the app opens</span><button class="tog" id="autoTog" aria-label="Check for updates when the app opens"></button></div>
+<p id="updMsg"></p>
+</div>
+</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug=n=>n.toLowerCase().replace(/\s+/g,'-');
+const store={get(k,d){try{const v=localStorage.getItem('bible.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bible.'+k,JSON.stringify(v))}catch(e){}}};
+let B=[],cur={b:0,c:0},sel=new Set();
+let hl=store.get('hl',{}),bm=store.get('bm',[]),fs=store.get('fs',20);
+const VOTD=[[42,2,15],[18,22,0],[19,2,4],[22,39,30],[44,7,27],[44,7,37],[49,3,6],[49,3,12],[18,45,0],[19,15,2],[5,0,8],[22,40,9],[45,12,3],[57,10,0],[42,12,33],[39,10,27],[47,4,21],[18,26,0],[46,4,16],[61,3,17],[22,25,2],[58,0,4],[42,10,24],[18,118,104],[44,14,12],[23,28,10],[39,4,13],[42,15,32],[18,90,0],[45,15,13],[18,120,0]];
+
+const ref=(b,c,v)=>`${B[b][0]} ${c+1}${v!=null?':'+(v+1):''}`;
+const key=(b,c,v)=>b+'.'+c+'.'+v;
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,1600)}
+function setFs(n){fs=Math.max(14,Math.min(34,n));document.documentElement.style.setProperty('--fs',fs+'px');$('sizeV').textContent=fs;store.set('fs',fs)}
+
+let navDir='in-jump';
+function render(flashV){
+  {const vv=$('verses');vv.classList.remove('in-next','in-prev','in-jump');void vv.offsetWidth;vv.classList.add(navDir);navDir='in-jump'}
+  const [name,chs]=B[cur.b],vs=chs[cur.c];
+  $('refTxt').textContent=`${name} ${cur.c+1}`;
+  $('bookName').textContent=name;
+  $('chTitle').textContent=(name==='Psalms'?'Psalm ':'Chapter ')+(cur.c+1);
+  const bms=new Set(bm.map(m=>m.k));
+  $('verses').innerHTML=vs.map((t,i)=>{const k=key(cur.b,cur.c,i);return `<p class="v${bms.has(k)?' bm':''}"${hl[k]?` data-h="${hcol(hl[k])}"`:''} data-i="${i}" id="v${i+1}"><sup>${i+1}</sup>${esc(t)}</p>`}).join('');
+  $('nav').hidden=false;
+  $('prev').disabled=cur.b===0&&cur.c===0;
+  $('next').disabled=cur.b===B.length-1&&cur.c===chs.length-1;
+  clearSel();
+  store.set('pos',cur);
+  const h='#'+slug(name)+'-'+(cur.c+1);
+  if(location.hash!==h)history.replaceState(null,'',h);
+  if(flashV!=null){const e=$('v'+(flashV+1));if(e){e.scrollIntoView({block:'center'});e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),1800)}}
+  else scrollTo(0,0);
+}
+function go(b,c,v){cur={b,c};render(v);closeAll()}
+function step(d){navDir=d>0?'in-next':'in-prev';let {b,c}=cur;c+=d;if(c<0){if(b===0)return;b--;c=B[b][1].length-1}else if(c>=B[b][1].length){if(b===B.length-1)return;b++;c=0}go(b,c)}
+
+const hcol=()=>'y';
+let hlMode=false,mini=true,full=false;
+function paint(){const bms=new Set(bm.map(m=>m.k));document.querySelectorAll('#verses .v').forEach(e=>{const k=key(cur.b,cur.c,+e.dataset.i);if(hl[k])e.dataset.h='y';else delete e.dataset.h;e.classList.toggle('bm',bms.has(k))})}
+function bar(){
+  $('aHl').classList.toggle('on',hlMode);$('aHl').setAttribute('aria-pressed',hlMode);
+  document.body.classList.toggle('hlmode',hlMode);
+  $('act').classList.toggle('mini',mini);$('peek').hidden=!mini;
+}
+function clearSel(){sel.clear();bar()}
+function setFull(on){full=on;const bd=document.body;try{window.Android&&Android.immersive(on)}catch(e){}
+  if(on){bd.classList.add('hiding');setTimeout(()=>{bd.classList.remove('hiding');if(full)bd.classList.add('full')},200)}
+  else{bd.classList.remove('full');bd.classList.add('showing');setTimeout(()=>bd.classList.remove('showing'),320)}}
+const sorted=()=>[...sel].sort((a,b)=>a-b);
+$('main').addEventListener('click',e=>{
+  if(e.target.closest('button,a,input,select'))return;
+  const v=e.target.closest('#verses .v');
+  if(hlMode){if(!v)return;const k=key(cur.b,cur.c,+v.dataset.i);const was=!!hl[k];if(was)delete hl[k];else hl[k]='y';store.set('hl',hl);paint();const c=was?'hl-out':'hl-in';v.classList.remove('hl-in','hl-out');void v.offsetWidth;v.classList.add(c);setTimeout(()=>v.classList.remove(c),450);return}
+  if(!tapFull&&!full)return;setFull(!full)});
+$('aHl').onclick=()=>{hlMode=!hlMode;bar()};
+$('aX').onclick=()=>{mini=true;hlMode=false;bar()};
+$('peek').onclick=()=>{mini=false;bar()};
+window.goBack=()=>{if(document.querySelector('.sheet:not([hidden])')){closeAll();return true}if(!$('sug').hidden){$('sug').hidden=true;$('qq').blur();return true}if(full){setFull(false);return true}if(hlMode){hlMode=false;bar();return true}if(!mini){mini=true;bar();return true}return false};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select')||document.querySelector('.sheet:not([hidden])'))return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+
+const sheets=['pick','search','marks','text','ver','hymns','hymn'];
+function open(id){closeAll();$(id).hidden=false;document.body.style.overflow='hidden'}
+function closeAll(){sheets.forEach(s=>$(s).hidden=true);document.body.style.overflow=''}
+sheets.forEach(s=>$(s+'X').onclick=closeAll);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+
+let tab='ot';
+function showBooks(){
+  $('pickH').textContent='Books';
+  const d=new Date(),n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),[vb,vc,vv]=VOTD[n%VOTD.length];
+  const list=B.map((b,i)=>[b,i]).filter(([b,i])=>tab==='ot'?i<39:i>=39);
+  $('pickBody').innerHTML=`<button class="votd" id="votd"><small>Verse of the day</small><p>${esc(B[vb][1][vc][vv])}</p><b>${esc(ref(vb,vc,vv))}</b></button>
+  <div class="tabs"><button data-t="ot" class="${tab==='ot'?'on':''}">Old Testament</button><button data-t="nt" class="${tab==='nt'?'on':''}">New Testament</button></div>
+  <div class="books">${list.map(([b,i])=>`<button data-b="${i}" class="${i===cur.b?'cur':''}">${esc(b[0])}<small>${b[1].length} chapter${b[1].length>1?'s':''}</small></button>`).join('')}</div>`;
+  $('votd').onclick=()=>go(vb,vc,vv);
+}
+function showChs(b){
+  const n=B[b][1].length;
+  if(n===1)return go(b,0);
+  $('pickH').textContent=B[b][0];
+  $('pickBody').innerHTML=`<button class="back" id="backB">‹ All books</button><div class="chs">${Array.from({length:n},(_,c)=>`<button data-c="${c}" class="${b===cur.b&&c===cur.c?'cur':''}">${c+1}</button>`).join('')}</div>`;
+  $('backB').onclick=showBooks;
+  $('pickBody').querySelector('.chs').onclick=e=>{const t=e.target.closest('[data-c]');if(t)go(b,+t.dataset.c)};
+}
+$('pickBody').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;showBooks();return}const bb=e.target.closest('[data-b]');if(bb)showChs(+bb.dataset.b)});
+$('refBtn').onclick=()=>{if(!B.length)return;tab=cur.b<39?'ot':'nt';showBooks();open('pick')};
+
+function runSearch(){
+  const q=$('q').value.trim(),scope=$('sScope').value,out=$('sRes');
+  if(q.length<2){out.innerHTML='<p class="empty">Type at least two letters to search all 31,102 verses.</p>';return}
+  const pr=parseRef(q);if(pr&&pr.c!=null&&B[pr.bs[0]][1][pr.c]){const b=pr.bs[0],vs=B[b][1][pr.c],v=pr.v!=null&&pr.v<vs.length?pr.v:0;out.innerHTML=`<button class="res" data-r="${b},${pr.c},${v}"><b>${esc(ref(b,pr.c,v))}</b><span>${esc(vs[v])}</span></button>`;return}
+  const w=wordHits(q);let res=w.res.filter(([b])=>!(scope==='ot'&&b>=39||scope==='nt'&&b<39));
+  const counts={};res.forEach(r=>counts[r[0]]=(counts[r[0]]||0)+1);
+  const bks=Object.keys(counts).map(Number);if(sBook!=null&&!counts[sBook])sBook=null;
+  const shown=sBook==null?res:res.filter(r=>r[0]===sBook);
+  out.innerHTML=`<p class="count">${res.length.toLocaleString()} verse${res.length===1?'':'s'} in ${bks.length} book${bks.length===1?'':'s'}${shown.length>500?' — showing the first 500':''}</p>`+
+  (bks.length>1?`<div class="chips"><button data-bk="" class="${sBook==null?'on':''}">All books</button>${bks.map(b=>`<button data-bk="${b}" class="${sBook===b?'on':''}">${esc(B[b][0])} <small>${counts[b]}</small></button>`).join('')}</div>`:'')+
+  (shown.length?shown.slice(0,500).map(([b,c,v,t])=>`<button class="res" data-r="${b},${c},${v}"><b>${esc(ref(b,c,v))}</b><span>${esc(t).replace(w.re,'<mark>$1</mark>')}</span></button>`).join(''):'<p class="empty">No verses found. Try fewer or different words.</p>');
+}
+let sBook=null;
+let st;$('q').addEventListener('input',()=>{sBook=null;clearTimeout(st);st=setTimeout(runSearch,250)});
+$('sScope').onchange=()=>{sBook=null;runSearch()};
+$('sForm').onsubmit=e=>{e.preventDefault();runSearch();$('q').blur()};
+$('sRes').onclick=e=>{const ch=e.target.closest('[data-bk]');if(ch){sBook=ch.dataset.bk===''?null:+ch.dataset.bk;runSearch();return}const t=e.target.closest('[data-r]');if(t){const [b,c,v]=t.dataset.r.split(',').map(Number);go(b,c,v)}};
+const ALIAS={jn:'John',jhn:'John',mt:'Matthew',matt:'Matthew',mk:'Mark',mrk:'Mark',lk:'Luke',luk:'Luke',ps:'Psalms',psa:'Psalms',psalm:'Psalms',pr:'Proverbs',prov:'Proverbs',song:'Song of Solomon',songs:'Song of Solomon',sos:'Song of Solomon',jg:'Judges',jdg:'Judges',jude:'Jude',phil:'Philippians',php:'Philippians',phm:'Philemon',eccl:'Ecclesiastes',ecc:'Ecclesiastes',rev:'Revelation',revelations:'Revelation',ex:'Exodus',gen:'Genesis',lev:'Leviticus',num:'Numbers',dt:'Deuteronomy',deut:'Deuteronomy',jas:'James',heb:'Hebrews',rom:'Romans',gal:'Galatians',eph:'Ephesians',col:'Colossians',tit:'Titus',is:'Isaiah',isa:'Isaiah',jer:'Jeremiah',ez:'Ezekiel',ezek:'Ezekiel',dan:'Daniel',hos:'Hosea',mic:'Micah',zech:'Zechariah',zeph:'Zephaniah',mal:'Malachi',hab:'Habakkuk',hag:'Haggai',obad:'Obadiah',neh:'Nehemiah',est:'Esther',lam:'Lamentations',acts:'Acts',job:'Job'};
+const compact=t=>t.toLowerCase().replace(/^(first|1st|i)\s+/,'1').replace(/^(second|2nd|ii)\s+/,'2').replace(/^(third|3rd|iii)\s+/,'3').replace(/[^a-z0-9]/g,'');
+function findBooks(t){const c=compact(t);if(!c)return[];if(ALIAS[c]){const i=B.findIndex(b=>b[0]===ALIAS[c]);if(i>=0)return[i]}const n=c.replace(/^(\d)/,'$1');const r=[];B.forEach((b,i)=>{if(compact(b[0]).startsWith(n))r.push(i)});return r}
+function parseRef(q){const m=q.trim().match(/^((?:[123]|i{1,3}|first|second|third|1st|2nd|3rd)?\s*[a-z][a-z .]*?)\.?\s*(\d+)?(?:\s*[:.\s]\s*(\d+)(?:\s*-\s*(\d+))?)?$/i);if(!m)return null;const bs=findBooks(m[1]);if(!bs.length)return null;
+  return {bs,c:m[2]?+m[2]-1:null,v:m[3]?+m[3]-1:null,v2:m[4]?+m[4]-1:null}}
+function wordHits(q){const words=q.toLowerCase().split(/\s+/).filter(Boolean),res=[];B.forEach(([n,chs],b)=>chs.forEach((vs,c)=>vs.forEach((t,v)=>{const l=t.toLowerCase();if(words.every(w=>l.includes(w)))res.push([b,c,v,t])})));const books=[...new Set(res.map(r=>r[0]))];return {res,total:res.length,books,re:new RegExp('('+words.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi')}}
+let sugItems=[],hiI=-1;
+let H=null,hCur=0;
+async function loadHymns(){if(H)return H;try{H=await (await fetch('hymns.json')).json()}catch(e){H=[]}return H}
+const hText=h=>(h.t+' '+h.a+' '+h.s.map(x=>x.join(' ')).join(' ')).toLowerCase();
+function hymnRows(list){return list.map(h=>`<button class="hrow" data-h="${h.n}"><i>${h.n}</i><span><b>${esc(h.t)}</b><small>${esc(h.a)}</small></span></button>`).join('')}
+function showHymnList(){const q=$('hq').value.trim().toLowerCase();const ws=q.split(/\s+/).filter(Boolean);
+  const list=H.filter(h=>{const t=hText(h);return ws.every(w=>t.includes(w))});
+  $('hList').innerHTML=`<p class="count">${list.length} hymn${list.length===1?'':'s'}${q?'':' · public domain words'}</p>`+(list.length?hymnRows(list):'<p class="empty">No hymns found. Try a different word.</p>')}
+function showHymn(n){const h=H.find(x=>x.n===n);if(!h)return;hCur=n;
+  $('hymnBody').innerHTML=`<h1>${esc(h.t)}</h1><p class="by">Words: ${esc(h.a)} · Public domain</p>`+h.s.map((st,i)=>`<p class="st"><sup>${i+1}</sup>${st.map(esc).join('<br>')}</p>`).join('')+
+  `<div class="hnav"><button id="hPrev" ${n<=1?'disabled':''}>‹ Previous</button><button id="hNext" ${n>=H.length?'disabled':''}>Next ›</button></div>`;
+  $('hPrev').onclick=()=>showHymn(n-1);$('hNext').onclick=()=>showHymn(n+1);
+  open('hymn');$('hymn').scrollTop=0}
+$('hymnBtn').onclick=async()=>{await loadHymns();$('hq').value='';showHymnList();open('hymns')};
+$('hymnsX').onclick=$('hymnX').onclick=closeAll;
+$('hymnBack').onclick=()=>{showHymnList();open('hymns')};
+let hqt;$('hq').addEventListener('input',()=>{clearTimeout(hqt);hqt=setTimeout(showHymnList,150)});
+$('hForm').onsubmit=e=>{e.preventDefault();$('hq').blur()};
+$('hList').onclick=e=>{const b=e.target.closest('[data-h]');if(b)showHymn(+b.dataset.h)};
+loadHymns();
+function suggest(){
+  const q=$('qq').value.trim(),box=$('sug');$('qclr').hidden=!q;
+  if(!q||!B.length){box.hidden=true;return}
+  const out=[];sugItems=[];
+  const add=(html,fn)=>{sugItems.push(fn);out.push(`<button data-s="${sugItems.length-1}">${html}</button>`)};
+  const r=parseRef(q);
+  if(r){
+    if(r.c!=null){const b=r.bs[0],chs=B[b][1];if(r.c<chs.length){
+      if(r.v!=null&&r.v<chs[r.c].length){const end=r.v2!=null?Math.min(r.v2,chs[r.c].length-1):r.v;
+        for(let v=r.v;v<=end&&v<r.v+6;v++)add(`<b>${esc(ref(b,r.c,v))}</b><span>${esc(chs[r.c][v])}</span>`,()=>go(b,r.c,v));
+      }else add(`<b>${esc(B[b][0])} ${r.c+1}</b><span>${esc(chs[r.c][0].slice(0,90))}…</span>`,()=>go(b,r.c));
+    }}else r.bs.slice(0,6).forEach(b=>add(`<b>${esc(B[b][0])}</b><span>${B[b][1].length} chapter${B[b][1].length>1?'s':''} — start reading</span>`,()=>go(b,0)));
+  }
+  if(q.length>=2&&!(r&&r.c!=null)){
+    const w=wordHits(q);
+    if(w.res.length){out.push(`<p class="h">${w.total.toLocaleString()} verse${w.total===1?'':'s'} in ${w.books.length} book${w.books.length===1?'':'s'} across the whole Bible</p>`);
+      const firsts=w.books.map(bk=>w.res.find(r=>r[0]===bk)),n=Math.min(6,firsts.length),pickd=[];
+      for(let i=0;i<n;i++)pickd.push(firsts[Math.round(i*(firsts.length-1)/Math.max(1,n-1))]);
+      for(const r of w.res){if(pickd.length>=6)break;if(!pickd.includes(r))pickd.push(r)}
+      pickd.sort((x,y)=>x[0]-y[0]||x[1]-y[1]||x[2]-y[2]).forEach(([b,c,v,t])=>add(`<b>${esc(ref(b,c,v))}</b><span>${esc(t).replace(w.re,'<mark>$1</mark>')}</span>`,()=>go(b,c,v)));
+      if(w.total>6)add(`<span class="all">See all ${w.total.toLocaleString()} results by book</span>`,()=>{$('q').value=q;sBook=null;$('sScope').value='all';open('search');runSearch()})}
+  }
+  if(H&&q.length>=3){const ws=q.toLowerCase().split(/\s+/);const hm=H.filter(h=>{const t=(h.t+' '+h.s[0].join(' ')).toLowerCase();return ws.every(w=>t.includes(w))}).slice(0,3);
+    if(hm.length){out.push('<p class="h">Hymns</p>');hm.forEach(h=>add(`<b>Hymn ${h.n}</b><span>${esc(h.t)}</span>`,()=>showHymn(h.n)))}}
+  if(!out.length)out.push('<p class="h">No matches. Try a reference like Psalm 23 or Romans 8:28.</p>');
+  box.innerHTML=out.join('');box.hidden=false;hiI=-1;
+}
+const pick=i=>{const f=sugItems[i];if(!f)return;$('qq').value='';$('qq').blur();$('sug').hidden=true;$('qclr').hidden=true;f()};
+let qt;$('qq').addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(suggest,150)});
+$('qq').addEventListener('focus',suggest);
+$('qq').addEventListener('keydown',e=>{const bs=[...$('sug').querySelectorAll('[data-s]')];
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hiI=Math.max(0,Math.min(bs.length-1,hiI+(e.key==='ArrowDown'?1:-1)));bs.forEach((b,i)=>b.classList.toggle('hi',i===hiI))}
+  else if(e.key==='Enter'){e.preventDefault();suggest();pick(hiI>=0?+bs[hiI].dataset.s:0)}
+  else if(e.key==='Escape'){$('sug').hidden=true;$('qq').blur()}});
+$('sug').addEventListener('mousedown',e=>e.preventDefault());
+$('sug').onclick=e=>{const t=e.target.closest('[data-s]');if(t)pick(+t.dataset.s)};
+$('qclr').onclick=()=>{$('qq').value='';$('qq').focus();suggest()};
+document.addEventListener('click',e=>{if(!e.target.closest('#qwrap'))$('sug').hidden=true});
+
+function showMarks(){
+  const parse=k=>k.split('.').map(Number);
+  const hls=Object.keys(hl).map(parse).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
+  const item=(k,t,kind)=>{const [b,c,v]=parse(k);const txt=B[b]?.[1][c]?.[v];if(txt==null)return'';return `<div class="row"><button class="res" data-r="${b},${c},${v}"${kind==='hl'?' style="border-left:5px solid #ffd83d;padding-left:10px"':''}><b>${esc(ref(b,c,v))}</b><span>${esc(txt)}</span></button><button class="del" data-del="${kind}:${k}" aria-label="Remove">✕</button></div>`};
+  $('mBody').innerHTML=`<p class="lbl" style="margin-top:4px">Bookmarks</p>${bm.length?bm.map(m=>item(m.k,m.t,'bm')).join(''):'<p class="empty">No bookmarks yet.</p>'}
+  <p class="lbl" style="margin-top:26px">Highlights</p>${hls.length?hls.map(h=>item(h.join('.'),0,'hl')).join(''):'<p class="empty">Tap the arrow at the bottom, tap Highlight, then tap verses.</p>'}`;
+}
+$('mBody').onclick=e=>{const rc=e.target.closest('[data-recol]');if(rc){const [col,k]=rc.dataset.recol.split(':');hl[k]=col;store.set('hl',hl);showMarks();paint();return}const d=e.target.closest('[data-del]');if(d){const [kind,k]=d.dataset.del.split(':');if(kind==='bm'){bm=bm.filter(m=>m.k!==k);store.set('bm',bm)}else{delete hl[k];store.set('hl',hl)}showMarks();paint();return}const t=e.target.closest('[data-r]');if(t){const [b,c,v]=t.dataset.r.split(',').map(Number);go(b,c,v)}};
+$('marksBtn').onclick=()=>{if(!B.length)return;showMarks();open('marks')};
+
+$('textBtn').onclick=()=>{showSettings();open('text')};
+let theme=store.get('theme','auto'),tapFull=store.get('tapFull',true),autoUpd=store.get('autoUpd',true);
+const appVer=(()=>{try{return window.Android&&Android.version?Android.version():null}catch(e){return null}})();
+const darkMq=matchMedia('(prefers-color-scheme:dark)');
+function applyTheme(){if(theme==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme;
+  const dk=theme==='dark'||(theme==='auto'&&darkMq.matches);try{window.Android&&Android.bar&&Android.bar(dk?'#efe4cf':'#5c391f',dk)}catch(e){}}
+try{darkMq.addEventListener('change',()=>{if(theme==='auto')applyTheme()})}catch(e){}
+function showSettings(){
+  document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.th===theme));
+  $('fullTog').classList.toggle('on',tapFull);$('autoTog').classList.toggle('on',autoUpd);
+  const n=Object.keys(hl).length;$('hlCount').textContent=n+' verse'+(n===1?'':'s');$('bmCount').textContent=bm.length+' saved';
+  $('verTxt').textContent=appVer?'Holy Bible '+appVer:'Web version (always up to date)';
+  $('clrHl').textContent='Clear all';$('clrBm').textContent='Clear all';
+}
+$('themeSeg').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;theme=b.dataset.th;store.set('theme',theme);applyTheme();showSettings()};
+$('fullTog').onclick=()=>{tapFull=!tapFull;store.set('tapFull',tapFull);showSettings()};
+$('autoTog').onclick=()=>{autoUpd=!autoUpd;store.set('autoUpd',autoUpd);showSettings()};
+const confirmBtn=(btn,fn)=>{if(btn.dataset.sure){delete btn.dataset.sure;fn();showSettings()}else{btn.dataset.sure=1;btn.textContent='Tap again to clear';setTimeout(()=>{delete btn.dataset.sure;showSettings()},3000)}};
+$('clrHl').onclick=()=>confirmBtn($('clrHl'),()=>{hl={};store.set('hl',hl);paint()});
+$('clrBm').onclick=()=>confirmBtn($('clrBm'),()=>{bm=[];store.set('bm',bm);paint()});
+const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false}return false};
+let updUrl=null;
+async function checkUpd(quiet){
+  const m=$('updMsg');
+  if(!appVer){if(!quiet)m.textContent='The web version updates by itself. Get the Android app at sikeitsike.github.io';return}
+  if(updUrl){try{Android.openUrl(updUrl)}catch(e){}return}
+  if(!quiet){m.textContent='Checking…';$('updBtn').disabled=true}
+  try{const r=await fetch('https://raw.githubusercontent.com/SikeItsIke/holy-bible/main/dist/version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
+    if(newer(String(j.version),appVer)){updUrl=String(j.apk);m.textContent='Version '+j.version+' is ready. Tap Download to get it.';$('updBtn').textContent='Download '+j.version;if(quiet)toast('Holy Bible '+j.version+' is ready — open Settings to update')}
+    else if(!quiet)m.textContent='You have the newest version.'}
+  catch(e){if(!quiet)m.textContent='Couldn\'t check. Connect to the internet and try again.'}
+  $('updBtn').disabled=false}
+$('updBtn').onclick=()=>checkUpd(false);
+applyTheme();
+if(appVer&&autoUpd)setTimeout(()=>checkUpd(true),2500);
+$('smaller').onclick=()=>setFs(fs-2);$('bigger').onclick=()=>setFs(fs+2);
+setFs(fs);
+
+function fromHash(){const h=location.hash.slice(1).toLowerCase();if(!h)return false;const m=h.match(/^(.+)-(\d+)$/);if(!m)return false;const b=B.findIndex(x=>slug(x[0])===m[1]);if(b<0)return false;const c=Math.min(+m[2]-1,B[b][1].length-1);cur={b,c:Math.max(0,c)};return true}
+addEventListener('hashchange',()=>{if(B.length&&fromHash())render()});
+
+const VERS={kjv:['KJV','King James Version','1611 · traditional, majestic English','For God so loved the world, that he gave his only begotten Son…'],
+web:['WEB','World English Bible','2000 · modern, everyday English','For God so loved the world, that he gave his one and only Son…'],
+asv:['ASV','American Standard Version','1901 · close, careful word-for-word','For God so loved the world, that he gave his only begotten Son…'],
+bbe:['BBE','Bible in Basic English','1965 · simple words, very easy to read','For God had such love for the world that he gave his only Son…'],
+ylt:["YLT","Young's Literal Translation",'1862 · very literal, follows the original word order','for God did so love the world, that His Son — the only begotten — He gave…'],
+darby:['Darby','Darby Translation','1890 · literal, scholarly','For God so loved the world, that he gave his only-begotten Son…']};
+let ver=store.get('ver','kjv');if(!VERS[ver])ver='kjv';
+const cache={};
+async function fetchVer(code,onp){
+  if(cache[code])return cache[code];
+  const r=await fetch(code+'.json');if(!r.ok)throw 0;const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp(Math.min(100,got/42000),got)}
+  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+  return cache[code]=JSON.parse(new TextDecoder().decode(buf));
+}
+function applyVer(){$('verBtn').textContent=VERS[ver][0];$('src').textContent=VERS[ver][1]+' (public domain)'}
+async function setVer(code){
+  closeAll();if(code===ver&&B.length)return;
+  const tb=$('topbar');toast('Loading '+VERS[code][1]+'…');
+  try{const d=await fetchVer(code,p=>tb.style.width=p+'%');tb.style.width='0';ver=code;store.set('ver',ver);B=d;applyVer();
+    cur.c=Math.min(cur.c,B[cur.b][1].length-1);const y=scrollY;render();scrollTo(0,y);toast(VERS[code][1])}
+  catch(e){tb.style.width='0';toast('Could not load that version')}
+}
+function showVers(){$('verBody').innerHTML=Object.entries(VERS).map(([k,v])=>`<button class="vers${k===ver?' on':''}" data-v="${k}"><b>${esc(v[1])} (${esc(v[0])})</b><small>${esc(v[2])}</small><i>${esc(v[3])}</i></button>`).join('')}
+$('verBody').onclick=e=>{const t=e.target.closest('[data-v]');if(t)setVer(t.dataset.v)};
+$('verBtn').onclick=()=>{showVers();open('ver')};
+(async()=>{
+  try{
+    B=await fetchVer(ver,(p,got)=>{$('barI').style.width=p+'%';$('pct').textContent=(got/1048576).toFixed(1)+' MB'});
+    applyVer();$('load').remove();
+    if(!fromHash()){const p=store.get('pos',null);if(p&&B[p.b]&&B[p.b][1][p.c])cur=p}
+    render();
+  }catch(e){$('load').textContent='Could not load the Bible text. Please reload the page.'}
+})();
+
+document.addEventListener('click',e=>{const b=e.target.closest('#verBtn,#hymnBtn,#marksBtn,#textBtn,#aX,#prev,#next,.tog,.hnav button');if(!b)return;b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap');setTimeout(()=>b.classList.remove('tap'),650)},true);
+{const STG='.books>button,.chs>button,.res,.hrow,.row,.vers,#sug>button,#sug>p,.chips>button,.tabs,.votd,.set';
+ const mo=new MutationObserver(ms=>{const seen=new Set();ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;(n.matches&&n.matches(STG)?[n]:[]).concat([...n.querySelectorAll?n.querySelectorAll(STG):[]]).forEach(x=>seen.add(x))}));
+   let i=0;seen.forEach(x=>{x.style.setProperty('--d',Math.min(i++,24)*18+'ms');x.classList.add('stg')})});
+ ['pickBody','sRes','hList','mBody','verBody','sug'].forEach(id=>mo.observe($(id),{childList:true,subtree:true}))}
+new MutationObserver(()=>$('refBtn').classList.toggle('open',!$('pick').hidden)).observe($('pick'),{attributes:true,attributeFilter:['hidden']});
+}
+</script>
+</body>
+</html>
