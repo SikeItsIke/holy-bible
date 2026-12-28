@@ -92,6 +92,20 @@ header button:hover{background:color-mix(in srgb,var(--barInk) 14%,transparent)}
 #topbar{position:fixed;top:0;left:0;height:3px;width:0;background:#ffd83d;z-index:20;transition:width .2s}
 header svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
 </style>
+<style>
+#splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:radial-gradient(60% 50% at 50% 42%,#6e4426 0,#2c190c 62%,#160c06 100%);color:#f4e7d2;transition:opacity .55s ease,transform .55s ease}
+#splash::after{content:"";position:absolute;inset:0;opacity:.18;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+#splash img{width:min(52vw,230px);height:auto;filter:drop-shadow(0 24px 30px rgba(0,0,0,.45));animation:bookIn .9s cubic-bezier(.2,.9,.3,1.2) both,bob 3.2s ease-in-out .9s infinite}
+#splash h2{font:700 clamp(30px,8vw,40px)/1 "Crimson Pro",Georgia,serif;margin:4px 0 0;letter-spacing:.01em;animation:up .7s cubic-bezier(.2,.9,.3,1) .25s both}
+#splash p{margin:0;font:14px Inter,sans-serif;opacity:.7;animation:up .7s cubic-bezier(.2,.9,.3,1) .4s both}
+#splash .sb{width:150px;height:3px;border-radius:3px;background:rgba(244,231,210,.18);overflow:hidden;margin-top:18px;animation:up .7s ease .5s both}
+#splash .sb i{display:block;height:100%;width:8%;background:linear-gradient(90deg,#d9a85a,#f3d08a);border-radius:3px;transition:width .25s}
+#splash.gone{opacity:0;transform:scale(1.06);pointer-events:none}
+@keyframes bookIn{from{transform:translateY(30px) rotate(-8deg) scale(.82);opacity:0}to{transform:none;opacity:1}}
+@keyframes bob{50%{transform:translateY(-10px) rotate(1.5deg)}}
+@media (prefers-reduced-motion:reduce){#splash img{animation:none}}
+</style>
+<div id="splash" aria-label="Loading Holy Bible"><img src="splash.webp" alt=""><h2>Holy Bible</h2><p>Opening the Word…</p><div class="sb"><i id="sbI"></i></div></div>
 <header>
 <button class="ref" id="refBtn" aria-label="Choose book and chapter"><span id="refTxt">Holy Bible</span><svg viewBox="0 0 24 24" style="width:16px;margin:0"><path d="M6 9l6 6 6-6"/></svg></button>
 <button id="verBtn" aria-label="Bible version" style="font-weight:600;font-size:14px;border:1px solid color-mix(in srgb,currentColor 55%,transparent);padding:0 10px">KJV</button>
@@ -546,11 +560,14 @@ $('verBody').onclick=e=>{const t=e.target.closest('[data-v]');if(t)setVer(t.data
 $('verBtn').onclick=()=>{showVers();open('ver')};
 (async()=>{
   try{
-    B=await fetchVer(ver,(p,got)=>{$('barI').style.width=p+'%';$('pct').textContent=(got/1048576).toFixed(1)+' MB'});
+    const t0=Date.now();
+    B=await fetchVer(ver,(p,got)=>{$('barI').style.width=p+'%';$('sbI').style.width=Math.max(8,p)+'%';$('pct').textContent=(got/1048576).toFixed(1)+' MB'});
+    $('sbI').style.width='100%';
     applyVer();$('load').remove();
     if(!fromHash()){const p=store.get('pos',null);if(p&&B[p.b]&&B[p.b][1][p.c])cur=p}
     render();
-  }catch(e){$('load').textContent='Could not load the Bible text. Please reload the page.'}
+    setTimeout(()=>{const sp=$('splash');sp.classList.add('gone');setTimeout(()=>sp.remove(),600)},Math.max(0,1100-(Date.now()-t0)));
+  }catch(e){$('load').textContent='Could not load the Bible text. Please reload the page.';const sp=$('splash');if(sp){sp.querySelector('p').textContent='Could not open the Bible. Please restart the app.'}}
 })();
 
 document.addEventListener('click',e=>{const b=e.target.closest('#verBtn,#hymnBtn,#marksBtn,#textBtn,#aX,#prev,#next,.tog,.hnav button');if(!b)return;b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap');setTimeout(()=>b.classList.remove('tap'),650)},true);
