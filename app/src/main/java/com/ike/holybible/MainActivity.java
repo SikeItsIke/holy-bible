@@ -23,10 +23,13 @@ import java.io.IOException;
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private WebView web;
+    static MainActivity current;
+    java.io.File pendingApk;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        current = this;
         web = new WebView(this);
         web.setBackgroundColor(0xFFFFFFFF);
         WebSettings s = web.getSettings();
@@ -65,6 +68,11 @@ public class MainActivity extends Activity {
             /** The installed version, so Settings can compare it with the website's newest. */
             @JavascriptInterface public String version() {
                 try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "1.0"; }
+            }
+            /** Downloads and installs an update from the app's GitHub repo. */
+            @JavascriptInterface public void installUpdate(String url) {
+                if (url == null || !url.startsWith("https://raw.githubusercontent.com/SikeItsIke/holy-bible/")) return;
+                Updater.start(MainActivity.this, url);
             }
             /** Opens an update download (only from the app's own website or its GitHub repo). */
             @JavascriptInterface public void openUrl(String url) {
@@ -123,7 +131,19 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onResume() {
+        super.onResume();
+        web.onResume();
+        // Back from the "install unknown apps" screen: finish the update if it is now allowed.
+        if (pendingApk != null && (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) {
+            java.io.File f = pendingApk;
+            pendingApk = null;
+            Updater.install(this, f);
+        }
+    }
+
+    /** Runs a line of script in the page (safe from any thread). */
+    void js(String code) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); }); }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
 
     /** Back closes an open panel first; on the reading page it leaves the app. */
@@ -132,5 +152,5 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("!!(window.goBack&&goBack())", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
     }
 
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (current == this) current = null; web.destroy(); super.onDestroy(); }
 }

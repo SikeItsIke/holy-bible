@@ -179,6 +179,25 @@ main{padding-bottom:120px}
 <div id="act" class="mini"><button id="aHl" aria-pressed="false">Highlight</button><button id="aX" aria-label="Shrink toolbar">✕</button></div>
 <button id="peek" aria-label="Show toolbar"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
 <div id="toast" hidden></div>
+<style>
+#upd{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(10,6,4,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:fadeIn .25s ease}
+#upd[hidden]{display:none}#upd.out{animation:fadeOut .26s ease forwards}
+@keyframes fadeIn{from{opacity:0}}@keyframes fadeOut{to{opacity:0}}
+#upd .box{width:min(88vw,340px);background:var(--bg);color:var(--ink);border-radius:24px;padding:22px 22px 18px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:pop .4s var(--spring,ease)}
+#upd img{width:64px;height:auto;margin:-2px auto 6px;display:block;animation:bob 3s ease-in-out infinite}
+#upd h3{font:700 22px/1.2 "Crimson Pro",Georgia,serif;margin:0 0 4px}
+#upd p{margin:0;color:var(--mute);font-size:15px;min-height:22px}
+#updRing{--p:1;width:84px;height:84px;margin:12px auto 4px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--red) calc(var(--p)*360deg),var(--line) 0)}
+#updRing[hidden]{display:none}
+#updRing::before{content:"";grid-area:1/1;width:70px;height:70px;border-radius:50%;background:var(--bg)}
+#updN{grid-area:1/1;font:700 34px Inter,sans-serif;color:var(--red);z-index:1}
+#updN.tick{animation:tick .35s var(--spring,ease)}@keyframes tick{from{transform:scale(1.5);opacity:.4}}
+#upd .btns{display:flex;gap:10px;margin-top:16px}
+#upd .btns button{flex:1;min-height:46px;border-radius:14px;font-weight:600;font-size:15px}
+#updCancel{background:var(--soft);color:var(--ink)}#updNow{background:var(--red);color:#fff}
+#updNow[hidden],#updCancel[hidden]{display:none}
+</style>
+<div id="upd" hidden role="dialog" aria-live="polite"><div class="box"><img src="splash.webp" alt=""><h3 id="updT">Update ready</h3><p id="updM"></p><div id="updRing"><span id="updN">5</span></div><div class="btns"><button id="updCancel">Cancel</button><button id="updNow">Update now</button></div></div></div>
 
 <style>
 .sheet{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto}
@@ -304,7 +323,7 @@ main{padding-bottom:120px}
 </div>
 <div class="set"><h3>Updates</h3>
 <div class="srow"><span>Version<small id="verTxt"></small></span><button class="sbtn" id="updBtn">Check for updates</button></div>
-<div class="srow"><span>Check when the app opens</span><button class="tog" id="autoTog" aria-label="Check for updates when the app opens"></button></div>
+<div class="srow"><span>Update automatically when the app opens<small>5-second countdown you can cancel</small></span><button class="tog" id="autoTog" aria-label="Check for updates when the app opens"></button></div>
 <p id="updMsg"></p>
 </div>
 </div>
@@ -512,20 +531,39 @@ const confirmBtn=(btn,fn)=>{if(btn.dataset.sure){delete btn.dataset.sure;fn();sh
 $('clrHl').onclick=()=>confirmBtn($('clrHl'),()=>{hl={};store.set('hl',hl);paint()});
 $('clrBm').onclick=()=>confirmBtn($('clrBm'),()=>{bm=[];store.set('bm',bm);paint()});
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false}return false};
-let updUrl=null;
+let updUrl=null,updVer='';
 async function checkUpd(quiet){
   const m=$('updMsg');
   if(!appVer){if(!quiet)m.textContent='The web version updates by itself. Get the Android app at sikeitsike.github.io';return}
-  if(updUrl){try{Android.openUrl(updUrl)}catch(e){}return}
+  if(updUrl){doInstall(updUrl,updVer);return}
   if(!quiet){m.textContent='Checking…';$('updBtn').disabled=true}
   try{const r=await fetch('https://raw.githubusercontent.com/SikeItsIke/holy-bible/main/dist/version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
-    if(newer(String(j.version),appVer)){updUrl=String(j.apk);m.textContent='Version '+j.version+' is ready. Tap Download to get it.';$('updBtn').textContent='Download '+j.version;if(quiet)toast('Holy Bible '+j.version+' is ready — open Settings to update')}
+    if(newer(String(j.version),appVer)){updUrl=String(j.apk);updVer=String(j.version);m.textContent='Version '+j.version+' is ready.';$('updBtn').textContent='Update to '+j.version;if(quiet)showUpdate(updVer,updUrl,j.size)}
     else if(!quiet)m.textContent='You have the newest version.'}
   catch(e){if(!quiet)m.textContent='Couldn\'t check. Connect to the internet and try again.'}
   $('updBtn').disabled=false}
 $('updBtn').onclick=()=>checkUpd(false);
 applyTheme();
-if(appVer&&autoUpd)setTimeout(()=>checkUpd(true),2500);
+let updTimer=null;
+function showUpdate(v,url,size){const u=$('upd');$('updT').textContent='Holy Bible '+v+' is ready';
+  $('updM').textContent='Updating in';$('updNow').hidden=false;$('updCancel').textContent='Cancel';$('updCancel').hidden=false;
+  u.hidden=false;let n=5;const num=$('updN'),ring=$('updRing');num.textContent=n;ring.style.setProperty('--p',1);ring.hidden=false;
+  clearInterval(updTimer);const t0=Date.now();
+  updTimer=setInterval(()=>{const el=(Date.now()-t0)/1000;ring.style.setProperty('--p',Math.max(0,1-el/5));const left=Math.ceil(5-el);
+    if(left!==n&&left>=0){n=left;num.textContent=Math.max(n,0);num.classList.remove('tick');void num.offsetWidth;num.classList.add('tick')}
+    if(el>=5){clearInterval(updTimer);doInstall(url,v)}},50)}
+function hideUpdate(){clearInterval(updTimer);const u=$('upd');u.classList.add('out');setTimeout(()=>{u.hidden=true;u.classList.remove('out')},260)}
+function doInstall(url,v){clearInterval(updTimer);const u=$('upd');u.hidden=false;$('updT').textContent='Updating to '+(v||'the newest version');$('updRing').hidden=true;$('updNow').hidden=true;$('updCancel').textContent='Hide';
+  $('updM').textContent='Downloading… 0%';
+  try{if(window.Android&&Android.installUpdate){Android.installUpdate(url);return}}catch(e){}
+  try{Android.openUrl(url)}catch(e){}$('updM').textContent='Opening the download…';setTimeout(hideUpdate,1500)}
+window.onUpd=(k,p)=>{const m=$('updM');if(!m)return;$('upd').hidden=false;
+  if(k==='progress')m.textContent=p>=0?('Downloading… '+p+'%'):'Downloading…';
+  else if(k==='installing')m.textContent='Installing… tap Update if Android asks.';
+  else if(k==='permission')m.textContent='Allow Holy Bible to install updates, then come back here.';
+  else if(k==='error'){m.textContent='The update didn\'t finish. You can try again from Settings.';$('updCancel').textContent='Close'}};
+$('updCancel').onclick=hideUpdate;$('updNow').onclick=()=>doInstall(updUrl,updVer);
+if(appVer&&autoUpd)setTimeout(()=>checkUpd(true),1800);
 $('smaller').onclick=()=>setFs(fs-2);$('bigger').onclick=()=>setFs(fs+2);
 setFs(fs);
 
