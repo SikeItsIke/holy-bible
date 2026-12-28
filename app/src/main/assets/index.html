@@ -36,7 +36,6 @@ button:active{transform:scale(.92)}
 @keyframes peekIn{0%{transform:translateY(30px) scale(.5);opacity:0}60%{transform:translateY(-6px)}100%{transform:none;opacity:1}}
 #peek svg{animation:nudge 2.4s ease-in-out 1s infinite}
 @keyframes nudge{0%,80%,100%{transform:none}88%{transform:translateY(-4px)}}
-#aHl.on{animation:pulseRing 1.6s ease-out infinite}
 @keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(138,138,138,.6)}100%{box-shadow:0 0 0 12px rgba(138,138,138,0)}}
 #aX.tap{animation:spinOut .3s ease-in}
 @keyframes spinOut{to{transform:rotate(90deg) scale(.6)}}
@@ -167,7 +166,11 @@ body.full main{padding-top:max(24px,env(safe-area-inset-top))}
 #act button{padding:0 12px;font-size:15px;font-weight:600;white-space:nowrap}
 #act button:hover{background:rgba(127,127,127,.25)}
 #act button:disabled{opacity:.35;cursor:default}
-#aHl{min-width:110px}#aHl.on{background:#8a8a8a;color:#fff}
+#aHl{display:flex;align-items:center;gap:10px;padding:0 10px 0 14px}
+#aHl .sw{position:relative;width:46px;height:28px;border-radius:99px;background:rgba(127,127,127,.5);transition:background .25s;flex:none}
+#aHl .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .28s cubic-bezier(.3,1.5,.5,1)}
+#aHl.on .sw{background:#e6b800}#aHl.on .sw::after{transform:translateX(18px)}
+#aHl .st{font-size:12px;font-weight:700;opacity:.65;min-width:22px;text-align:start}
 #act.mini{opacity:0;transform:translateX(-50%) scale(.3);pointer-events:none}
 #peek{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:8;width:48px;height:48px;border-radius:50%;background:rgba(40,30,32,.35);color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;transition:opacity .25s}
 #peek[hidden]{display:none}
@@ -176,7 +179,7 @@ main{padding-bottom:120px}
 #toast{position:fixed;left:50%;top:132px;transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px}
 </style>
 <i id="topbar"></i>
-<div id="act" class="mini"><button id="aHl" aria-pressed="false">Highlight</button><button id="aX" aria-label="Shrink toolbar">✕</button></div>
+<div id="act" class="mini"><button id="aHl" role="switch" aria-checked="false"><span>Highlight</span><i class="sw"></i><span class="st" id="aSt">Off</span></button><button id="aX" aria-label="Shrink toolbar">✕</button></div>
 <button id="peek" aria-label="Show toolbar"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
 <div id="toast" hidden></div>
 <style>
@@ -370,7 +373,7 @@ const hcol=()=>'y';
 let hlMode=false,mini=true,full=false;
 function paint(){const bms=new Set(bm.map(m=>m.k));document.querySelectorAll('#verses .v').forEach(e=>{const k=key(cur.b,cur.c,+e.dataset.i);if(hl[k])e.dataset.h='y';else delete e.dataset.h;e.classList.toggle('bm',bms.has(k))})}
 function bar(){
-  $('aHl').classList.toggle('on',hlMode);$('aHl').setAttribute('aria-pressed',hlMode);
+  $('aHl').classList.toggle('on',hlMode);$('aHl').setAttribute('aria-checked',hlMode);$('aSt').textContent=hlMode?'On':'Off';
   document.body.classList.toggle('hlmode',hlMode);
   $('act').classList.toggle('mini',mini);$('peek').hidden=!mini;
 }
@@ -505,7 +508,7 @@ function showMarks(){
   const hls=Object.keys(hl).map(parse).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
   const item=(k,t,kind)=>{const [b,c,v]=parse(k);const txt=B[b]?.[1][c]?.[v];if(txt==null)return'';return `<div class="row"><button class="res" data-r="${b},${c},${v}"${kind==='hl'?' style="border-left:5px solid #ffd83d;padding-left:10px"':''}><b>${esc(ref(b,c,v))}</b><span>${esc(txt)}</span></button><button class="del" data-del="${kind}:${k}" aria-label="Remove">✕</button></div>`};
   $('mBody').innerHTML=`<p class="lbl" style="margin-top:4px">Bookmarks</p>${bm.length?bm.map(m=>item(m.k,m.t,'bm')).join(''):'<p class="empty">No bookmarks yet.</p>'}
-  <p class="lbl" style="margin-top:26px">Highlights</p>${hls.length?hls.map(h=>item(h.join('.'),0,'hl')).join(''):'<p class="empty">Tap the arrow at the bottom, tap Highlight, then tap verses.</p>'}`;
+  <p class="lbl" style="margin-top:26px">Highlights</p>${hls.length?hls.map(h=>item(h.join('.'),0,'hl')).join(''):'<p class="empty">Tap the arrow at the bottom, switch Highlight on, then tap verses.</p>'}`;
 }
 $('mBody').onclick=e=>{const rc=e.target.closest('[data-recol]');if(rc){const [col,k]=rc.dataset.recol.split(':');hl[k]=col;store.set('hl',hl);showMarks();paint();return}const d=e.target.closest('[data-del]');if(d){const [kind,k]=d.dataset.del.split(':');if(kind==='bm'){bm=bm.filter(m=>m.k!==k);store.set('bm',bm)}else{delete hl[k];store.set('hl',hl)}showMarks();paint();return}const t=e.target.closest('[data-r]');if(t){const [b,c,v]=t.dataset.r.split(',').map(Number);go(b,c,v)}};
 $('marksBtn').onclick=()=>{if(!B.length)return;showMarks();open('marks')};
