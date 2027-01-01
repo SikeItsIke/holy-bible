@@ -524,7 +524,7 @@ function showSettings(){
   document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.th===theme));
   $('fullTog').classList.toggle('on',tapFull);$('autoTog').classList.toggle('on',autoUpd);
   const n=Object.keys(hl).length;$('hlCount').textContent=n+' verse'+(n===1?'':'s');$('bmCount').textContent=bm.length+' saved';
-  $('verTxt').textContent=appVer?'Holy Bible '+appVer:'Web version (always up to date)';
+  $('verTxt').textContent=appVer?'xHoly Bible '+appVer:'Web version (always up to date)';
   $('clrHl').textContent='Clear all';$('clrBm').textContent='Clear all';
 }
 $('themeSeg').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;theme=b.dataset.th;store.set('theme',theme);applyTheme();showSettings()};
@@ -548,7 +548,7 @@ async function checkUpd(quiet){
 $('updBtn').onclick=()=>checkUpd(false);
 applyTheme();
 let updTimer=null;
-function showUpdate(v,url,size){const u=$('upd');$('updT').textContent='Holy Bible '+v+' is ready';
+function showUpdate(v,url,size){const u=$('upd');$('updT').textContent='xHoly Bible '+v+' is ready';
   $('updM').textContent='Updating in';$('updNow').hidden=false;$('updCancel').textContent='Cancel';$('updCancel').hidden=false;
   u.hidden=false;let n=5;const num=$('updN'),ring=$('updRing');num.textContent=n;ring.style.setProperty('--p',1);ring.hidden=false;
   clearInterval(updTimer);const t0=Date.now();
@@ -563,7 +563,7 @@ function doInstall(url,v){clearInterval(updTimer);const u=$('upd');u.hidden=fals
 window.onUpd=(k,p)=>{const m=$('updM');if(!m)return;$('upd').hidden=false;
   if(k==='progress')m.textContent=p>=0?('Downloading… '+p+'%'):'Downloading…';
   else if(k==='installing')m.textContent='Installing… tap Update if Android asks.';
-  else if(k==='permission')m.textContent='Allow Holy Bible to install updates, then come back here.';
+  else if(k==='permission')m.textContent='Allow xHoly Bible to install updates, then come back here.';
   else if(k==='error'){m.textContent='The update didn\'t finish. You can try again from Settings.';$('updCancel').textContent='Close'}};
 $('updCancel').onclick=hideUpdate;$('updNow').onclick=()=>doInstall(updUrl,updVer);
 if(appVer&&autoUpd)setTimeout(()=>checkUpd(true),1800);

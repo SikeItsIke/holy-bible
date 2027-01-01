@@ -34,9 +34,9 @@ jobs:
           C=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
           rm -f app/holybible.keystore
           mkdir -p dist && rm -f dist/*.apk
-          cp app/build/outputs/apk/release/app-release.apk "dist/HolyBible-$V.apk"
-          S=$(stat -c%s "dist/HolyBible-$V.apk")
-          printf '{"version":"%s","code":%s,"apk":"https://raw.githubusercontent.com/SikeItsIke/holy-bible/main/dist/HolyBible-%s.apk","size":%s}\n' "$V" "$C" "$V" "$S" > dist/version.json
+          cp app/build/outputs/apk/release/app-release.apk "dist/xHolyBible-$V.apk"
+          S=$(stat -c%s "dist/xHolyBible-$V.apk")
+          printf '{"version":"%s","code":%s,"apk":"https://raw.githubusercontent.com/SikeItsIke/holy-bible/main/dist/xHolyBible-%s.apk","size":%s}\n' "$V" "$C" "$V" "$S" > dist/version.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add dist
@@ -45,5 +45,5 @@ jobs:
           git push origin HEAD:main
       - uses: actions/upload-artifact@v4
         with:
-          name: HolyBible-apk
+          name: xHolyBible-apk
           path: dist/*.apk
